@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校园吸烟智能检测系统</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0b0e11;
+    color: #e6edf3;
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    background: #12171d;
+    border-bottom: 1px solid #21262d;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .dot { width: 8px; height: 22px; background: #39d353; border-radius: 2px; }
+  .brand h1 { font-size: 19px; font-weight: 600; letter-spacing: 0.5px; }
+  .brand .sub { font-size: 12px; color: #7d8590; margin-left: 4px; }
+  .status-group { display: flex; gap: 10px; align-items: center; }
+  .badge {
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    background: #1b222b;
+    border: 1px solid #2b343f;
+    color: #9aa4b2;
+    white-space: nowrap;
+  }
+  .badge b { color: #e6edf3; font-weight: 600; }
+  .badge.ok { color: #39d353; border-color: #1f4d2e; background: #10201a; }
+  .badge.alarm { color: #ff6b6b; border-color: #5a1f24; background: #2a1114; }
+  main { flex: 1; display: flex; min-height: 0; padding: 16px; gap: 16px; }
+  .video-panel {
+    flex: 1;
+    min-width: 0;
+    background: #12171d;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; flex-shrink: 0;
+  }
+  .panel-head .title { font-size: 14px; color: #9aa4b2; letter-spacing: 1px; }
+  .panel-head .live { font-size: 12px; color: #39d353; display: flex; align-items: center; gap: 6px; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: #39d353; display: inline-block; animation: blink 1.6s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.35} }
+  .video-wrap {
+    flex: 1;
+    position: relative;
+    background: #000;
+    border-radius: 6px;
+    overflow: hidden;
+    min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+    aspect-ratio: 16 / 9;
+    align-self: center;
+    max-width: 100%;
+  }
+  #video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .alert-panel {
+    width: 380px;
+    flex-shrink: 0;
+    background: #12171d;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .alert-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid #21262d;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .alert-head .title { font-size: 14px; letter-spacing: 1px; color: #9aa4b2; }
+  .alert-head .count { font-size: 12px; color: #ff6b6b; }
+  .alert-filter {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    padding: 10px 12px; border-bottom: 1px solid #21262d; flex-shrink: 0;
+  }
+  .alert-filter input, .alert-filter select {
+    background: #0d1117; border: 1px solid #2b343f; color: #c9d1d9;
+    border-radius: 5px; padding: 4px 6px; font-size: 12px;
+    font-family: "Microsoft YaHei", sans-serif; outline: none;
+  }
+  .alert-filter input[type=date] { width: 116px; }
+  .alert-filter select { flex: 1; min-width: 92px; }
+  .alert-filter button {
+    background: #1f6feb; border: none; color: #fff; border-radius: 5px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer;
+    font-family: "Microsoft YaHei", sans-serif;
+  }
+  .alert-filter button.ghost { background: #21262d; color: #9aa4b2; }
+  .alert-filter button.export { background: #238636; }
+  #alertList { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  #alertList::-webkit-scrollbar { width: 6px; }
+  #alertList::-webkit-scrollbar-thumb { background: #2b343f; border-radius: 3px; }
+  .alert-item {
+    background: #1a2129;
+    border: 1px solid #2b343f;
+    border-left: 3px solid #ff6b6b;
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    animation: slideIn .28s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  .alert-item.fresh { box-shadow: 0 0 0 1px #ff6b6b, 0 0 14px rgba(255,107,107,.18); }
+  .alert-item img {
+    width: 92px; height: 62px; object-fit: cover; border-radius: 5px;
+    background: #0b0e11; flex-shrink: 0; cursor: pointer;
+  }
+  .alert-info { flex: 1; min-width: 0; }
+  .alert-name {
+    font-size: 14px; font-weight: 600; color: #ff8a8a;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .alert-time { font-size: 12px; color: #7d8590; margin-top: 4px; }
+  .alert-empty {
+    color: #4d5661; font-size: 13px; text-align: center; margin-top: 40px; line-height: 2;
+  }
+  .metrics { display: flex; gap: 20px; padding: 10px 16px 14px; border-top: 1px solid #21262d; }
+  .metric { font-size: 12px; color: #7d8590; }
+  .metric b { display: block; font-size: 16px; color: #e6edf3; margin-top: 2px; font-weight: 600; }
+  #viewer {
+    position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none;
+    align-items: center; justify-content: center; z-index: 50; cursor: zoom-out;
+  }
+  #viewer img { max-width: 88vw; max-height: 88vh; border-radius: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="dot"></span>
+    <h1>校园吸烟智能检测系统</h1>
+    <span class="sub">Campus Smoking Detection</span>
+  </div>
+  <div class="status-group">
+    <span class="badge" id="badgeModel">模型加载中</span>
+    <span class="badge" id="badgeFps">检测 -- FPS</span>
+    <span class="badge ok" id="badgeStatus">正常监控</span>
+  </div>
+</header>
+
+<main>
+  <section class="video-panel">
+    <div class="panel-head">
+      <span class="title">实时监控画面</span>
+      <span class="live"><i></i>LIVE</span>
+    </div>
+    <div class="video-wrap" id="videoWrap">
+      <img id="video" src="/video_feed" alt="监控画面">
+      <canvas id="overlay"></canvas>
+    </div>
+  </section>
+
+  <aside class="alert-panel">
+    <div class="alert-head">
+      <span class="title">报警信息</span>
+      <span class="count" id="alertCount">0 条</span>
+    </div>
+    <div class="alert-filter">
+      <input type="date" id="filterFrom" title="起始日期">
+      <input type="date" id="filterTo" title="结束日期">
+      <select id="filterName" title="按人员筛选"><option value="">全部人员</option></select>
+      <button onclick="applyFilter()">查询</button>
+      <button class="ghost" onclick="resetFilter()">重置</button>
+      <button class="export" onclick="exportXlsx()">导出 Excel</button>
+    </div>
+    <div id="alertList">
+      <div class="alert-empty" id="emptyTip">暂无报警记录<br>系统正在实时监测中</div>
+    </div>
+    <div class="metrics">
+      <div class="metric">命中窗口<b id="mCnt">0 / 8</b></div>
+      <div class="metric">检测帧率<b id="mFps">--</b></div>
+      <div class="metric">运行时间<b id="mUptime">--</b></div>
+    </div>
+  </aside>
+</main>
+
+<div id="viewer"><img id="viewerImg" alt="报警截图"></div>
+
+<script>
+const video = document.getElementById('video');
+const overlay = document.getElementById('overlay');
+const ctx = overlay.getContext('2d');
+let lastState = { frame_w: 640, frame_h: 360, boxes: [], faces: [], smoking: false };
+let seenAlerts = new Set();
+let alertEls = {};
+let firstLoad = true;
+let filterKey = '';
+
+const filterFrom = document.getElementById('filterFrom');
+const filterTo = document.getElementById('filterTo');
+const filterName = document.getElementById('filterName');
+
+function buildQuery() {
+  const p = new URLSearchParams();
+  if (filterFrom.value) p.set('from', filterFrom.value);
+  if (filterTo.value) p.set('to', filterTo.value);
+  if (filterName.value) p.set('name', filterName.value);
+  return p.toString();
+}
+function applyFilter() { pollAlerts(true); }
+function resetFilter() { filterFrom.value = ''; filterTo.value = ''; filterName.value = ''; pollAlerts(true); }
+function exportXlsx() { const q = buildQuery(); location.href = '/api/export' + (q ? '?' + q : ''); }
+
+async function loadNames() {
+  try {
+    const r = await fetch('/api/names');
+    const d = await r.json();
+    (d.names || []).forEach(n => {
+      const o = document.createElement('option');
+      o.value = n.name;
+      o.textContent = n.name + ' (' + n.count + ')';
+      filterName.appendChild(o);
+    });
+  } catch (e) {}
+}
+
+// 视频断流自动重连
+// 注意：video 是 <img>，没有 readyState，不能用它判断断流。
+// 改为两条有效路径：1) img 自身 error；2) 服务端从不可达恢复时重连。
+let videoFails = 0;
+video.addEventListener('error', () => {
+  setTimeout(() => { video.src = '/video_feed?t=' + Date.now(); }, 1500);
+});
+function reconnectVideo() {
+  video.src = '/video_feed?t=' + Date.now();
+}
+
+function syncCanvas() {
+  const r = video.getBoundingClientRect();
+  if (overlay.width !== Math.round(r.width) || overlay.height !== Math.round(r.height)) {
+    overlay.width = Math.round(r.width);
+    overlay.height = Math.round(r.height);
+  }
+}
+
+function drawOverlay() {
+  syncCanvas();
+  const W = overlay.width, H = overlay.height;
+  ctx.clearRect(0, 0, W, H);
+  const fw = lastState.frame_w || 640, fh = lastState.frame_h || 360;
+  const sx = W / fw, sy = H / fh;
+
+  // 烟框（红色）
+  (lastState.boxes || []).forEach(b => {
+    ctx.strokeStyle = '#ff3b30';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(b.x * W, b.y * H, b.w * W, b.h * H);
+    ctx.fillStyle = 'rgba(255,59,48,.85)';
+    ctx.font = '12px "Microsoft YaHei", sans-serif';
+    const label = '吸烟 ' + (lastState.smoking ? '' : '');
+    ctx.fillText('吸烟', b.x * W + 2, Math.max(b.y * H - 6, 12));
+  });
+
+  // 人脸框（青）
+  (lastState.faces || []).forEach(f => {
+    ctx.strokeStyle = '#2fd6d6';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(f.x * W, f.y * H, f.w * W, f.h * H);
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.font = '12px "Microsoft YaHei", sans-serif';
+    const tw = ctx.measureText(f.name).width + 8;
+    ctx.fillRect(f.x * W, f.y * H - 17, tw, 16);
+    ctx.fillStyle = '#7ef7f7';
+    ctx.fillText(f.name, f.x * W + 4, f.y * H - 5);
+  });
+
+  // 左上状态条
+  ctx.fillStyle = lastState.smoking ? 'rgba(255,59,48,.85)' : 'rgba(0,0,0,.55)';
+  ctx.fillRect(0, 0, 150, 26);
+  ctx.fillStyle = lastState.smoking ? '#fff' : '#39d353';
+  ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+  ctx.fillText(lastState.smoking ? '检测到吸烟行为' : '监控中', 8, 18);
+}
+setInterval(drawOverlay, 120);
+
+async function pollState() {
+  try {
+    const r = await fetch('/api/state', { cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const s = await r.json();
+    if (videoFails > 0) {
+      // 服务刚从不可用状态恢复，原视频长连接已被服务端切断
+      videoFails = 0;
+      reconnectVideo();
+    }
+    lastState = s;
+    document.getElementById('badgeFps').innerHTML = '检测 <b>' + (s.fps_det || 0) + '</b> FPS';
+    document.getElementById('mFps').textContent = (s.fps_det || 0) + ' FPS';
+    document.getElementById('mCnt').textContent = (s.cnt || 0) + ' / ' + (s.need || 8);
+    document.getElementById('mUptime').textContent = formatUptime(s.started);
+    const st = document.getElementById('badgeStatus');
+    if (s.smoking) { st.className = 'badge alarm'; st.textContent = '检测到吸烟'; }
+    else { st.className = 'badge ok'; st.textContent = '正常监控'; }
+    document.getElementById('badgeModel').textContent = 'YOLOv8s 吸烟检测 + 人脸识别';
+  } catch (e) {
+    videoFails++;
+    // 连续 3 次拿不到状态，说明服务已不可达，主动断开旧连接，避免粘在死流上
+    if (videoFails === 3) reconnectVideo();
+  }
+}
+setInterval(pollState, 250);
+
+function formatUptime(started) {
+  if (!started) return '--';
+  const t = (Date.now() - new Date(started.replace(' ', 'T')).getTime()) / 1000;
+  if (isNaN(t) || t < 0) return '--';
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60);
+  return h > 0 ? (h + 'h ' + m + 'm') : (m + 'm');
+}
+
+async function pollAlerts(force) {
+  try {
+    const q = buildQuery();
+    if (force || q !== filterKey) {
+      filterKey = q;
+      const list = document.getElementById('alertList');
+      list.innerHTML = '';
+      alertEls = {};
+      seenAlerts = new Set();
+      firstLoad = true;
+    }
+    const r = await fetch('/api/alerts' + (q ? '?' + q : ''));
+    const data = await r.json();
+    const list = document.getElementById('alertList');
+    const items = data.alerts || [];
+    document.getElementById('alertCount').textContent = (data.total != null ? data.total : items.length) + ' 条';
+    if (items.length === 0) {
+      if (!document.getElementById('emptyTip')) {
+        list.innerHTML = '<div class="alert-empty" id="emptyTip">' + (filterKey ? '当前筛选条件下无记录' : '暂无报警记录<br>系统正在实时监测中') + '</div>';
+      }
+      return;
+    }
+    const tip = document.getElementById('emptyTip');
+    if (tip) tip.remove();
+
+    items.forEach((a, idx) => {
+      const key = a.date + a.time + a.image;
+      if (alertEls[key]) {
+        // 已存在：更新识别结果（识别中 -> 姓名）
+        const nameEl = alertEls[key].querySelector('.alert-name');
+        const nm = a.name || '未知人员';
+        if (nameEl && nameEl.textContent !== nm) {
+          nameEl.textContent = nm;
+          nameEl.style.color = (nm === '未知人员' || nm === '识别中...') ? '#ffb86b' : '#ff8a8a';
+        }
+        return;
+      }
+      seenAlerts.add(key);
+      const div = document.createElement('div');
+      div.className = 'alert-item' + (firstLoad ? '' : ' fresh');
+      const nm = a.name || '未知人员';
+      const nameColor = (nm === '未知人员' || nm === '识别中...') ? '#ffb86b' : '#ff8a8a';
+      div.innerHTML =
+        '<img src="/snapshot/' + a.image + '" onclick="openViewer(this.src)" alt="报警截图">' +
+        '<div class="alert-info">' +
+          '<div class="alert-name" style="color:' + nameColor + '">' + nm + '</div>' +
+          '<div class="alert-time">' + a.date + ' ' + a.time + ' · 吸烟行为</div>' +
+        '</div>';
+      list.appendChild(div);
+      alertEls[key] = div;
+    });
+    firstLoad = false;
+  } catch (e) {}
+}
+setInterval(pollAlerts, 1500);
+pollState();
+pollAlerts();
+loadNames();
+
+function openViewer(src) {
+  document.getElementById('viewerImg').src = src;
+  document.getElementById('viewer').style.display = 'flex';
+}
+document.getElementById('viewer').onclick = () => { document.getElementById('viewer').style.display = 'none'; };
+</script>
+</body>
+</html>

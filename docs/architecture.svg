@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 640" width="1080" height="640" role="img" aria-label="校园吸烟AI识别系统处理链路">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8c959f"/>
+    </marker>
+    <style>
+      .box   { stroke-width: 1.5; }
+      .t     { font-family: "Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif; font-size: 15px; font-weight: 600; fill: #1f2328; text-anchor: middle; }
+      .s     { font-family: "Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif; font-size: 12px; fill: #57606a; text-anchor: middle; }
+      .h     { font-family: "Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif; font-weight: 700; fill: #1f2328; }
+      .note  { font-family: "Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif; font-size: 12.5px; fill: #57606a; }
+      .ln    { stroke: #8c959f; stroke-width: 1.5; fill: none; marker-end: url(#ar); }
+      .bus   { stroke: #8c959f; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="640" fill="#ffffff"/>
+  <text x="24" y="42" class="h" font-size="22">校园吸烟 AI 识别系统 · 处理链路</text>
+  <text x="24" y="68" class="note">检测线程约 22 fps（单帧约 45 ms）；人脸识别跑在独立线程并按 3 秒节流，避免争抢 CPU 造成掉帧。</text>
+
+  <!-- 摄像头 -->
+  <rect class="box" x="24" y="250" width="150" height="96" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="99" y="292" class="t">摄像头</text>
+  <text x="99" y="314" class="s">RTSP 主码流</text>
+
+  <!-- 读帧线程 -->
+  <rect class="box" x="214" y="250" width="170" height="96" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="299" y="292" class="t">读帧线程</text>
+  <text x="299" y="314" class="s">latest_frame / frame_seq</text>
+
+  <!-- 三路检测 -->
+  <rect class="box" x="430" y="96" width="224" height="92" rx="10" fill="#eef4ff" stroke="#a5c4f5"/>
+  <text x="542" y="136" class="t">YOLOv8s-smoke</text>
+  <text x="542" y="158" class="s">烟目标检测 conf ≥ 0.30</text>
+
+  <rect class="box" x="430" y="250" width="224" height="92" rx="10" fill="#eef4ff" stroke="#a5c4f5"/>
+  <text x="542" y="290" class="t">MediaPipe Pose</text>
+  <text x="542" y="312" class="s">骨架可见 ⇒ 画面有人 + 嘴部坐标</text>
+
+  <rect class="box" x="430" y="404" width="224" height="92" rx="10" fill="#eef4ff" stroke="#a5c4f5"/>
+  <text x="542" y="444" class="t">ArcFace 人脸识别</text>
+  <text x="542" y="466" class="s">余弦相似度 ≥ 0.35 + 差距门槛</text>
+
+  <!-- 判定融合 -->
+  <rect class="box" x="706" y="232" width="168" height="128" rx="10" fill="#fff8e6" stroke="#e3c168"/>
+  <text x="790" y="276" class="t">判定融合</text>
+  <text x="790" y="300" class="s">45 帧窗口 / 命中 18 帧</text>
+  <text x="790" y="322" class="s">烟框须靠近人脸嘴部</text>
+
+  <!-- 输出 -->
+  <rect class="box" x="910" y="110" width="150" height="86" rx="10" fill="#eaf7ee" stroke="#92d0a8"/>
+  <text x="985" y="148" class="t">告警输出</text>
+  <text x="985" y="170" class="s">截图 · 台账 · 蜂鸣</text>
+
+  <rect class="box" x="910" y="380" width="150" height="86" rx="10" fill="#eaf7ee" stroke="#92d0a8"/>
+  <text x="985" y="418" class="t">Web 前端</text>
+  <text x="985" y="440" class="s">MJPEG + 报警列表</text>
+
+  <!-- 连线 -->
+  <path class="ln" d="M 174 298 L 210 298"/>
+  <path class="bus" d="M 384 298 L 405 298 M 405 142 L 405 450"/>
+  <path class="ln" d="M 405 142 L 426 142"/>
+  <path class="ln" d="M 405 296 L 426 296"/>
+  <path class="ln" d="M 405 450 L 426 450"/>
+  <path class="bus" d="M 654 142 L 678 142 M 654 296 L 678 296 M 654 450 L 678 450 M 678 142 L 678 450"/>
+  <path class="ln" d="M 678 296 L 702 296"/>
+  <path class="bus" d="M 874 296 L 895 296 M 895 153 L 895 423"/>
+  <path class="ln" d="M 895 153 L 906 153"/>
+  <path class="ln" d="M 895 423 L 906 423"/>
+
+  <text x="24" y="560" class="note">判定条件：烟框命中 且 画面中有人（姿态检出或人脸检出任一成立）；触发后 60 秒冷却，期间不重复告警。</text>
+  <text x="24" y="586" class="note">防误报：烟框超过画面 1/3 边长或 1/4 面积直接丢弃；烟框必须落在任一人脸嘴部半径 max(w,h)×0.18 之内。</text>
+</svg>

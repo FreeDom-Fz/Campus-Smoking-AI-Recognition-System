@@ -1,0 +1,46 @@
+# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# ---- 模型权重（体积大，走 Releases 分发，不入库） ----
+models/*
+!models/README.md
+*.pt
+*.onnx
+*.engine
+
+# ---- 人脸库与特征（生物特征数据，严禁入库） ----
+face_db/
+*.npy
+buffalo_s/
+
+# ---- 数据集与训练产物 ----
+runs/
+detect_smoke/
+smoke_dataset*/
+datasets/
+*.mp4
+
+# ---- 运行输出：告警截图、台账、日志 ----
+outputs/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# ---- 本地调试与备份 ----
+_*
+*.bak
+*_backup*.py
+*.backup
+config_local.py
+
+# ---- 编辑器 / 系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

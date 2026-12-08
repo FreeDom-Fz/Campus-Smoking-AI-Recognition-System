@@ -1,0 +1,11 @@
+# 统一行尾，避免 Windows/Linux 来回改动整文件
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制
+*.pt binary
+*.onnx binary
+*.npy binary
+*.jpg binary
+*.png binary
