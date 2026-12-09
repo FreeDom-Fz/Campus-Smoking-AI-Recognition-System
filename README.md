@@ -199,4 +199,4 @@ Web 版另有几个参数写在 `web_app.py` 顶部，因为它们只影响网�
 
 ## License
 
-MIT，见 [LICENSE](LICENSE)。
+GNU AGPL-3.0，见 [LICENSE](LICENSE)。基于本项目二次开发或通过网络提供服务时，衍生作品须以相同许可证开源。
