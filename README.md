@@ -12,7 +12,7 @@
 [![ArcFace](https://img.shields.io/badge/ArcFace-374%20ms%20%E5%8D%95%E6%AC%A1%E8%AF%86%E5%88%AB-8250df?style=flat-square)](#实测性能)
 
 **普通 RTSP 摄像头 + 本地推理。检测到吸烟就抓拍、认人、写进可检索的告警台账。**<br>
-<sub>One PC with an NVIDIA card. No cloud, no subscription, no video leaving the campus.</sub>
+<sub>Real-time smoking detection for campus security: YOLOv8 + MediaPipe pose + ArcFace face recognition, running fully local on one PC with an NVIDIA card. No cloud, no subscription, no video leaving the campus.</sub>
 
 [八步检测链路](#检测链路) · [实测性能](#实测性能) · [直接跑起来](#快速开始) · [已知限制](#已知限制)
 
