@@ -1,10 +1,46 @@
+<div align="center">
+
 # 校园吸烟 AI 识别系统
 
-基于普通 RTSP 摄像头 + 本地推理的吸烟行为检测与告警系统。不依赖云端，全部计算在本机完成；检测到吸烟后自动抓拍、识别人员身份并写入可检索的告警台账。
+> *「1280×720 里一个烟头只有 27 像素，这套系统要在 22 fps 下认出它——还要知道是谁。」*
+
+[![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows&logoColor=white)](#环境要求)
+[![Python](https://img.shields.io/badge/Python-3.10-3776AB?style=flat-square&logo=python&logoColor=white)](#环境要求)
+[![FPS](https://img.shields.io/badge/检测帧率-19.9%E2%80%9322.3%20fps-3fb950?style=flat-square)](#实测性能)
+[![Local](https://img.shields.io/badge/推理-全程本机不上云-ff6b35?style=flat-square)](#隐私与合规)
+[![ArcFace](https://img.shields.io/badge/ArcFace-374%20ms%20%E5%8D%95%E6%AC%A1%E8%AF%86%E5%88%AB-8250df?style=flat-square)](#实测性能)
+
+**普通 RTSP 摄像头 + 本地推理。检测到吸烟就抓拍、认人、写进可检索的告警台账。**<br>
+<sub>One PC with an NVIDIA card. No cloud, no subscription, no video leaving the campus.</sub>
+
+[八步检测链路](#检测链路) · [实测性能](#实测性能) · [直接跑起来](#快速开始) · [已知限制](#已知限制)
+
+![架构](docs/architecture.svg)
+
+</div>
 
 面向机房、走廊、卫生间入口等校园场景，用一台带 NVIDIA 显卡的普通 PC 即可部署。
 
-![架构](docs/architecture.svg)
+---
+
+## 目录
+
+- [功能](#功能)
+- [检测链路](#检测链路)
+- [目录结构](#目录结构)
+- [环境要求](#环境要求)
+- [快速开始](#快速开始)
+- [参数说明](#参数说明)
+- [Web 接口](#web-接口)
+- [训练模型](#训练模型)
+- [实测性能](#实测性能)
+- [和云端方案的不同](#和云端方案的不同)
+- [已知限制](#已知限制)
+- [隐私与合规](#隐私与合规)
+- [更新记录](#更新记录)
+
+---
 
 ## 功能
 
@@ -14,6 +50,8 @@
 - **两种运行模式**：桌面窗口版（本地实时预览）与 Web 版（浏览器查看 MJPEG 画面 + 报警列表）
 - **告警台账**：SQLite 永久留存，支持按日期区间、按人员检索，一键导出 Excel
 - **断流自愈**：RTSP 掉线后读帧线程自动重连，网页画面不会定格
+
+---
 
 ## 检测链路
 
@@ -25,6 +63,8 @@
 6. 判定条件为 `烟框命中 且 画面中有人`，其中"有人"= 姿态检出 **或** 人脸检出，任一条成立即可（避免侧身、半身、蹲姿姿态模型失效时整条链路全部失效）
 7. 滑动窗口投票：Web 版 45 帧窗口内累计 18 帧命中即触发，等 1 秒让画面稳定后从帧缓冲挑最清晰的帧截图
 8. 后台线程对最近 8 帧做多帧识别投票，取名次最高的姓名；若告警帧被手挡住脸，沿用 8 秒内的识别结果
+
+---
 
 ## 目录结构
 
@@ -45,6 +85,8 @@ campus-smoking-detection/
 └── face_db/                    # 人脸照片目录（不入库）
 ```
 
+---
+
 ## 环境要求
 
 | 项 | 要求 |
@@ -55,6 +97,8 @@ campus-smoking-detection/
 | 摄像头 | 支持 RTSP 的海康/大华等网络摄像头，或任意 USB 摄像头 |
 
 注意：`insightface` 默认走 `onnxruntime` 的 CPU Provider，**即使机器有 CUDA 也不会自动用 GPU**。实测单次 ArcFace 识别约 330~500 ms，这也是人脸识别必须独立线程 + 节流的原因。
+
+---
 
 ## 快速开始
 
@@ -102,6 +146,8 @@ python main.py --mode pose             :: 纯姿态模式，不需要 YOLO 权�
 python main.py --no-show               :: 无窗口压力测试
 ```
 
+---
+
 ## 参数说明
 
 全部参数集中在 `config.py`。
@@ -127,6 +173,8 @@ Web 版另有几个参数写在 `web_app.py` 顶部，因为它们只影响网�
 | `SAMPLE_EVERY` | 8 | 帧缓冲采样间隔 |
 | `FACE_ID_CACHE_SEC` | 3.0（在 `main.py`） | 同一画面 3 秒内不重复跑人脸识别 |
 
+---
+
 ## Web 接口
 
 | 接口 | 说明 |
@@ -140,6 +188,8 @@ Web 版另有几个参数写在 `web_app.py` 顶部，因为它们只影响网�
 | `GET /snapshot/<文件名>` | 告警截图原图 |
 
 台账存在 `outputs/alerts.db`，表结构为 `alerts(id, ts, date, name, votes, image, source)`，只追加不自动清理。
+
+---
 
 ## 训练模型
 
@@ -158,6 +208,8 @@ Web 版另有几个参数写在 `web_app.py` 顶部，因为它们只影响网�
 
 负样本建议专门采集容易误报的画面：白色灯管、白色衣领、白色水杯、插排、窗帘、投影幕布。
 
+---
+
 ## 实测性能
 
 测试机：RTX 2060 6GB，推理走 CPU Provider，1280×720 主码流。
@@ -172,6 +224,22 @@ Web 版另有几个参数写在 `web_app.py` 顶部，因为它们只影响网�
 
 "画面里有没有人"是最大变量。人脸识别不改线程调度就会被 ArcFace 拖到 16 帧，所以做了 3 秒节流。
 
+---
+
+## 和云端方案的不同
+
+| | 云端 SaaS 方案 | 本项目 |
+| --- | --- | --- |
+| 数据去哪 | 监控画面上传到厂商服务器 | 全程本机，`face_db/` 与 `*.npy` 已 gitignore |
+| 钱怎么花 | 按路数 / 按月订阅 | 一台已有显卡的 PC，零增量成本 |
+| 机房宽带 | 每路都要占上行带宽 | 只跑局域网 RTSP，不出网 |
+| 现场可调 | 阈值由厂商定 | `config.py` 里每一个阈值都能自己标定 |
+| 出问题找谁 | 提工单 | 读 `docs/design-notes.md` 里写的取舍与踩坑 |
+
+> 选本地方案的真实代价：模型要自己训、权重不进仓库、换场景要重新采数据。如果你只需要"有人看着"，云端方案周末就能上线。
+
+---
+
 ## 已知限制
 
 - **小目标与角度**：烟支在 1280×720 里通常只有 27~70 px，模型对侧身、半侧脸、烟被手半遮挡的角度召回明显下降。实测某些角度 YOLO 原始输出就是 0 框，属于训练数据覆盖不足，不是过滤规则的问题。解决办法是补采这些角度的正样本重训。
@@ -181,6 +249,8 @@ Web 版另有几个参数写在 `web_app.py` 顶部，因为它们只影响网�
 - **桌面版冷却按帧计**：`COOLDOWN=60` 在桌面版里是 60 帧（约 2.5 秒），在 Web 版里是 60 秒。两个版本行为不一致，需要统一时请改 `main.py` 的递减逻辑。
 - **手—嘴距离阈值目前没有生效**：`HAND_MOUTH_DIST = 0.07` 算出了 `pose_hit`，但桌面版与 Web 版的最终判定都没有用它，实际条件是"YOLO 看到烟 + 画面里有人"。想更严格可以把它接进判定表达式，代价是手放下的瞬间（烟还叼在嘴里）会漏检。
 - **仅 Windows 完整可用**：蜂鸣依赖 `winsound`，中文绘制依赖 `msyh.ttc`/`simhei.ttf`，代码里已做异常兜底但中文标签在其他平台可能显示为方块。
+
+---
 
 ## 隐私与合规
 
@@ -193,10 +263,20 @@ Web 版另有几个参数写在 `web_app.py` 顶部，因为它们只影响网�
 - 告警截图包含人脸，导出或分享台账时注意只给表格、不给原图
 - 台账默认永久留存，实际部署应按学校规定设置保存期限并提供删除通道
 
+---
+
 ## 更新记录
 
 见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，设计取舍与踩坑过程见 [docs/design-notes.md](docs/design-notes.md)。
 
-## License
+---
 
-GNU AGPL-3.0，见 [LICENSE](LICENSE)。基于本项目二次开发或通过网络提供服务时，衍生作品须以相同许可证开源。
+<div align="center">
+
+**还做过的东西**
+
+[寻烬工具箱](https://github.com/FreeDom-Fz/xunji-toolbox-flutter) · [树莓派农业监测](https://github.com/FreeDom-Fz/Raspberry-dome) · [个人博客](https://freedom-fz.github.io/personal-blog/) · [全部仓库](https://github.com/FreeDom-Fz?tab=repositories)
+
+<sub>周玄 · 寻烬工作室 ｜ AGPL-3.0</sub>
+
+</div>
